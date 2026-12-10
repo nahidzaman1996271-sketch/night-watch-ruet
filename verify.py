@@ -189,9 +189,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.url:
         endpoint = args.url.rstrip("/")
-        synthetic(endpoint)
+        run_marker = "-verify-" + uuid4().hex[:12]
+        synthetic(endpoint, run_marker)
         if args.fixture:
-            replay(endpoint, args.fixture)
+            replay(endpoint, args.fixture, run_marker)
     else:
         with local_server() as endpoint:
             synthetic(endpoint)

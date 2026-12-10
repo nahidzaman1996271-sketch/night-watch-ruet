@@ -10,6 +10,7 @@ from engine import Engine
 from redis_engine import RedisEngine
 
 MAX_BODY = 1024 * 1024
+CLOUD_ENGINE = RedisEngine.from_env()
 
 
 def reject_constant(value):
@@ -20,7 +21,7 @@ class NightWatchServer(ThreadingHTTPServer):
     request_queue_size = 128
 
     def __init__(self, address):
-        self.engine = RedisEngine.from_env()
+        self.engine = CLOUD_ENGINE
         if self.engine is None and os.getenv("VERCEL") != "1":
             self.engine = Engine()
         super().__init__(address, Handler)
@@ -53,10 +54,11 @@ class Handler(BaseHTTPRequestHandler):
         if urlsplit(self.path).path != "/decide":
             self.write_json(404, {"error": "NOT_FOUND"})
             return
-        if self.server.engine is None:
+        engine = getattr(self.server, "engine", CLOUD_ENGINE)
+        if engine is None:
             self.write_json(503, {"error": "STORAGE_NOT_CONFIGURED"})
             return
-        self.handle_decision(self.server.engine)
+        self.handle_decision(engine)
 
     def handle_decision(self, engine):
         try:
