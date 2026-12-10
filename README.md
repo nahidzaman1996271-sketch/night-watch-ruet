@@ -31,6 +31,14 @@ Link the project and connect the Upstash Redis Marketplace integration to the Pr
 
 Run `python -B verify.py --url https://your-project.vercel.app --fixture "path/to/Night_Watch_Night_0.json"`. The test uses fresh session IDs so it can run more than once.
 
+## Preliminary entry
+
+- API base URL: https://night-watch-ruet-five.vercel.app
+- Explanation video: https://night-watch-ruet-five.vercel.app/explanation.mp4
+- Verified over public HTTPS: Night 0 matched 7 of 7 responses. Synthetic cases covered malformed requests, concurrent debits, duplicate delivery, a timed-out sequence gap, analyst holds, and session isolation.
+
+If multiple enabled rules match, the implementation applies the strongest decision (DECLINE, HOLD, APPROVE in descending order) and emits their reasons in evaluation order.
+
 ## How it works
 
 - `schema.py` checks the event envelope, event-specific fields, and value types. Invalid events leave the session unchanged.

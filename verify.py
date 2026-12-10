@@ -132,7 +132,12 @@ def synthetic(base, suffix=""):
         return result
 
     hold = rule("If the amount is at least 100 Taka, then hold it for the analysts as mule activity, and keep checking the rest.")
-    freeze = rule("If the memo contains any of these, ignoring case: \"Été\", \"ঝুঁকি\", then decline it as an account takeover, freeze the account, and don't check any further rules.", "freeze", 1)
+    freeze = rule(
+        'If all of these: the amount is 50 Taka or more, the memo contains any of these, '
+        'ignoring case: "ঝুঁকি", "Été", and the payment was sent by INTERNAL, then decline '
+        "it as an account takeover, freeze the account, and don't check any further rules.",
+        "freeze", 1,
+    )
     assert request(base, body=event(2, "SESSION_END", "absent")) == (400, {"error": "UNKNOWN_SESSION"})
     check(start(rules(hold)), "ACK")
     assert request(base, body=transfer(2, 0)) == (400, {"error": "INVALID_FIELD"})
@@ -148,8 +153,9 @@ def synthetic(base, suffix=""):
     check(event(5, "BILL_PAY", account_id="A-2", amount=1, biller_category="GAS",
                 customer=dict(customer, id="C-2")), "APPROVE", ["NONE"], 599)
     check(event(6, "RULES_UPDATE", rules=rules(hold, freeze)), "ACK")
-    result = check(transfer(7, 50, memo="e\u0301TE\u0301"), "DECLINE", ["ACCOUNT_TAKEOVER"], 500)
+    result = check(transfer(7, 101, memo="e\u0301TE\u0301"), "DECLINE", ["ACCOUNT_TAKEOVER"], 500)
     assert result["actions"] == [{"type": "FREEZE", "account_id": "A-1"}]
+    assert result["matched_rules"] == ["freeze"], result
     check(transfer(8, 51), "DECLINE", ["ACCOUNT_FROZEN"], 500)
     check(event(9, "SALARY_CREDIT", customer=customer, account_id="A-1", amount=200, source="Employer"),
           "APPROVE", ["NONE"], 700)

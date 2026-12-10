@@ -40,7 +40,7 @@ FIELD_WORDS = (
     (r"\b(?:usual|home)\s+(?:geography|geo|city|district|location)\b", "event.customer.home_geo"),
     (r"\b(?:monthly|month)\b.*\b(?:percentage|percent|%)|\b(?:percentage|percent|%).*\bmonthly\b", "txn.amount_pct_of_monthly_avg"),
     (r"\b(?:monthly|month)\b.*\b(?:spend|outgo|average|outgoing)\w*|\b(?:average|usual)\b.*\bmonthly\b", "event.customer.avg_monthly_out"),
-    (r"\b(?:available|spendable|current)\s+balance\b|\baccount balance\b", "account.balance"),
+    (r"\b(?:available|spendable|current)\s+balance\b|\baccount(?:'s)? balance\b", "account.balance"),
     (r"\b(?:dhaka|local|clock)\b.*\bhour\b|\bhour\b.*\b(?:clock|dhaka|local)\b", "txn.hour"),
     (r"\b(?:geo(?:graphy)?|city|district|location).*\b(?:usual|home)\b|\b(?:outside|away from|in)\s+(?:their|the customer's)\s+(?:home|usual)\b", "txn.geo_is_home"),
     (r"\blast active\b|\bsince (?:their|the customer's) last activity\b|\b(?:inactive|dormant)\b", "event.customer.last_active_days"),
@@ -91,10 +91,10 @@ def locate_fact(clause):
     transfer = re.search(r"\btransfers?\b", clause)
     payee = re.search(r"\b(?:payee|recipient|counterparty)\b", clause)
     maximum = re.search(r"\b(?:largest|biggest|highest|max(?:imum)?|most expensive)\b", clause)
-    total = re.search(r"\b(?:sum|combined|total (?:amount|value|taka)|totaled|in total|together)\b", clause)
+    total = re.search(r"\b(?:sum|combined|total (?:amount|value|taka)|total (?:outgoing|outbound)(?=.*\btaka\b)|totaled|in total|together)\b", clause)
     if payee and re.search(r"confirmed.*fraud|fraudster|analysts?.*fraud", clause):
         return "counterparty.confirmed_fraud"
-    if payee and re.search(r"never (?:been )?paid|has not paid before|new (?:payee|recipient)|(?:payee|recipient).*(?:is new|isn't new)|first.time payee", clause):
+    if payee and re.search(r"never (?:been )?paid|has not paid before|has already paid|has paid before|new (?:payee|recipient)|(?:payee|recipient).*(?:is new|isn't new)|first.time payee", clause):
         return "counterparty.is_new"
     if payee and re.search(r"first (?:paid|seen|sent)|days.*(?:known|paying)", clause):
         return "counterparty.first_seen_days"
@@ -240,7 +240,7 @@ def parse_atom(clause, tokens):
             return leaf(fact, OPS[selected[2]], int(selected[1]))
         return leaf(fact, OPS[selected[3]], int(selected[4]))
     if fact in ("counterparty.is_new", "counterparty.confirmed_fraud", "event.success"):
-        return leaf(fact, "eq", not bool(re.search(r"\b(?:false|isn't new|not new|never confirmed|failed|unsuccessful)\b", search)))
+        return leaf(fact, "eq", not bool(re.search(r"\b(?:false|isn't new|not new|has already paid|has paid before|never confirmed|failed|unsuccessful)\b", search)))
     if fact in FEATURES and not re.search(r"\b(?:is|was|equals)\s+(?:exactly\s+)?(?:§|-?\d|true|false|null)", search):
         raise ValueError("No feature comparison")
     return leaf(fact, "eq", resolve_value(search, tokens, fact))
@@ -276,10 +276,11 @@ def split_condition(clause, tokens, operator):
         left, right = clause[:sep.start()].strip(), clause[sep.end():].strip()
         if not left or not right or re.match(r"(?:more|less|equal|older|null|bill payments|mfs cash|card payments)\b", right):
             continue
-        if re.search(r"\b(?:is|contains) (?:none|one|any) of\b", left) and not (
-            GROUP_PREFIX.match(right + " ") or locate_fact(right)
-        ):
-            continue
+        if re.search(r"\b(?:is|contains) (?:none|one|any) of\b", left):
+            if re.match(r"§\d+§|(?:(?:the )?(?:number|string|boolean) )?-?\d+\b", right):
+                continue
+            if not (GROUP_PREFIX.match(right + " ") or locate_fact(right)):
+                continue
         if re.match(r"(?:ignoring case|which is|this (?:one|event) (?:does|also)|including (?:the|this)|excluding (?:the|this))\b", right):
             continue
         try:

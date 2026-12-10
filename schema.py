@@ -109,6 +109,8 @@ def validate(event):
     kind = event["type"]
     if kind not in FIELDS:
         raise EventError("UNKNOWN_TYPE")
+    if event["received_at"] < event["ts"]:
+        invalid()
     if (kind == "SESSION_START") != (event["seq"] == 1):
         invalid()
     fields = dict(FIELDS[kind])

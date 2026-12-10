@@ -16,7 +16,7 @@ ENQUEUE = """
 local state, pending, events = KEYS[1], KEYS[2], KEYS[3]
 local seq, fingerprint, event, initial, gap_ms, now, account, recipient = unpack(ARGV, 1, 8)
 local function account_exists(id)
-    return id == '' or redis.call('HEXISTS', state, 'account:' .. id) == 1
+    return id == '' or redis.call('HEXISTS', state, id) == 1
 end
 local next_seq = redis.call('HGET', state, 'next')
 if not next_seq then
@@ -168,10 +168,12 @@ class RedisEngine:
         opening = dump(Session(settings).snapshot()) if settings is not None else ""
         gap = settings["gap_timeout_ms"] if settings is not None else 0
         accounts = [item["account_id"] for item in settings["accounts"]] if settings is not None else []
-        account = event["account_id"] if event["type"] in MONEY else ""
+        account = "account:" + event["account_id"] if event["type"] in MONEY else ""
+        destination = internal_recipient(event)
+        recipient = "account:" + destination if destination is not None else ""
         deadline = time.monotonic() + 7.25
         answer = self.client.call(ENQUEUE, keys, seq, fingerprint, dump(event), opening, gap,
-                                  milliseconds(), account, internal_recipient(event) or "", *accounts)
+                                  milliseconds(), account, recipient, *accounts)
         worker = uuid4().hex
         while True:
             flag = answer[0]
