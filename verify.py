@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from uuid import uuid4
 
 from app import NightWatchServer
 
@@ -50,10 +51,12 @@ def assert_delivery(base, row):
     )
 
 
-def replay(base, filename):
+def replay(base, filename, suffix=""):
     with open(filename, encoding="utf-8") as fixture:
         data = json.load(fixture)
     deliveries = data["deliveries"]
+    for item in deliveries:
+        item["event"]["session_id"] += suffix
     index = 0
     with ThreadPoolExecutor(max_workers=32) as executor:
         while index < len(deliveries):
@@ -81,7 +84,7 @@ def replay(base, filename):
     print(f"Night {data['night']}: {len(deliveries)}/{len(deliveries)} HTTP responses match.")
 
 
-def synthetic(base):
+def synthetic(base, suffix=""):
     assert request(base, "/health") == (200, {"status": "ok"})
     assert request(base, body=b"[]") == (400, {"error": "MALFORMED_JSON"})
     assert request(base, body=b"{") == (400, {"error": "MALFORMED_JSON"})
@@ -97,7 +100,7 @@ def synthetic(base):
 
     def event(seq, kind, session="verification", **fields):
         stamp = (origin + timedelta(seconds=seq)).isoformat()
-        return {"session_id": session, "seq": seq, "ts": stamp, "received_at": stamp,
+        return {"session_id": session + suffix, "seq": seq, "ts": stamp, "received_at": stamp,
                 "type": kind, **fields}
 
     def rule(text, rid="hold", priority=10, enabled=True):

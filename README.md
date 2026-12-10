@@ -29,7 +29,7 @@ The replay submits the out-of-order wave in delivery order and checks the respon
 
 Link the project and connect the Upstash Redis Marketplace integration to the Production environment before deploying. This supplies either `KV_REST_API_URL` and `KV_REST_API_TOKEN`, or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Then run `vercel --prod`. The production Vercel host must allow the grader to reach both endpoints without signing in.
 
-Run `python -B verify.py --url https://your-project.vercel.app --fixture "path/to/Night_Watch_Night_0.json"` once on a newly provisioned test storage namespace. The test uses fixed session IDs, and the Redis engine preserves answers for retries.
+Run `python -B verify.py --url https://your-project.vercel.app --fixture "path/to/Night_Watch_Night_0.json"`. The test uses fresh session IDs so it can run more than once.
 
 ## How it works
 

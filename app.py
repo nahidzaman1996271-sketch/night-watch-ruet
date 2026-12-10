@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from engine import Engine
+from redis_engine import RedisEngine
 
 MAX_BODY = 1024 * 1024
 
@@ -19,7 +20,9 @@ class NightWatchServer(ThreadingHTTPServer):
     request_queue_size = 128
 
     def __init__(self, address):
-        self.engine = Engine()
+        self.engine = RedisEngine.from_env()
+        if self.engine is None and os.getenv("VERCEL") != "1":
+            self.engine = Engine()
         super().__init__(address, Handler)
 
 
@@ -49,6 +52,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if urlsplit(self.path).path != "/decide":
             self.write_json(404, {"error": "NOT_FOUND"})
+            return
+        if self.server.engine is None:
+            self.write_json(503, {"error": "STORAGE_NOT_CONFIGURED"})
             return
         self.handle_decision(self.server.engine)
 

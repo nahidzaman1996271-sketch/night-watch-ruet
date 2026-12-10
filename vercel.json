@@ -1,11 +1,4 @@
-
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    { "source": "/health", "destination": "/api/health" },
-    { "source": "/decide", "destination": "/api/decide" }
-  ],
-  "functions": {
-    "api/*.py": { "maxDuration": 15, "includeFiles": "{app,engine,facts,grammar,redis_engine,rules,schema}.py" }
-  }
+  "regions": ["iad1"]
 }
