@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Replay a simulated bank incident against the Night Watch decision API.">
+  <meta name="theme-color" content="#f3f0e7">
+  <title>Night Watch · Decision replay</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/night-watch.css">
+  <script src="/night-watch.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a class="wordmark" href="/" aria-label="Night Watch home">Night Watch<span>.</span></a>
+      <nav aria-label="Project">
+        <a href="/explanation.mp4">Explanation video</a>
+        <a href="https://github.com/nahidzaman1996271-sketch/night-watch-ruet">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="intro" aria-labelledby="intro-title">
+      <div>
+        <p class="edition">Byte City · Mission 01</p>
+        <h1 id="intro-title">A night at<br>the risk desk.</h1>
+        <p class="summary">Watch a simulated transfer arrive out of order and see how Night Watch decides what happens to the money.</p>
+      </div>
+      <dl class="brief">
+        <div><dt>Scenario</dt><dd>New payee after a SIM swap</dd></div>
+        <div><dt>Opening balance</dt><dd class="figure">৳80,000</dd></div>
+        <div><dt>Grader API</dt><dd><a class="health" href="/health"><span id="health-dot" aria-hidden="true"></span><span id="health-text">Checking API</span></a></dd></div>
+      </dl>
+    </section>
+
+    <section class="desk" aria-labelledby="replay-title">
+      <header class="desk-top">
+        <div>
+          <h2 id="replay-title">Decision replay</h2>
+          <p id="run-message" role="status" aria-live="polite">Run the scenario to see the API responses.</p>
+        </div>
+        <button type="button" class="run" id="run">Run replay <span aria-hidden="true">→</span></button>
+      </header>
+      <div class="desk-body">
+        <div class="ledger">
+          <div class="ledger-labels" aria-hidden="true">
+            <span>Seq</span><span>Event</span><span>Decision</span>
+          </div>
+          <ol class="events" id="events" aria-label="Event sequence">
+            <li><button data-seq="1" type="button" aria-pressed="false"><span class="seq">01</span><span class="event-name">Open the session</span><span class="decision"></span></button></li>
+            <li><button data-seq="2" type="button" aria-pressed="false"><span class="seq">02</span><span class="event-name">SIM swap</span><span class="decision"></span></button></li>
+            <li><button data-seq="3" type="button" aria-pressed="true"><span class="seq">03</span><span class="event-name">Transfer <small>৳30,000</small></span><span class="decision"></span></button></li>
+            <li><button data-seq="4" type="button" aria-pressed="false"><span class="seq">04</span><span class="event-name">Analyst verdict</span><span class="decision"></span></button></li>
+            <li><button data-seq="5" type="button" aria-pressed="false"><span class="seq">05</span><span class="event-name">Transfer <small>৳12,000</small></span><span class="decision"></span></button></li>
+            <li><button data-seq="6" type="button" aria-pressed="false"><span class="seq">06</span><span class="event-name">Close the session</span><span class="decision"></span></button></li>
+          </ol>
+        </div>
+        <section class="inspector" aria-labelledby="inspect-title">
+          <header class="inspect-header">
+            <h3 id="inspect-title">Seq 03 · Transfer</h3>
+            <span id="http-status"></span>
+          </header>
+          <p id="event-description">The first transfer is sent before the preceding SIM swap reaches the API.</p>
+          <div class="balance" id="balance-block" hidden>
+            <span>Available balance</span><output id="balance"></output>
+          </div>
+          <details id="response-details" hidden>
+            <summary>Response JSON</summary>
+            <pre id="response"></pre>
+          </details>
+          <p class="empty" id="empty">Waiting for replay</p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>Simulated events and accounts</span>
+      <span><code>GET /health</code><span class="foot-divider" aria-hidden="true">/</span><code>POST /decide</code></span>
+    </footer>
+  </main>
+</body>
+</html>

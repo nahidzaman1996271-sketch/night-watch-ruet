@@ -4,6 +4,7 @@ import json
 import logging
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from engine import Engine
@@ -11,6 +12,12 @@ from redis_engine import RedisEngine
 
 MAX_BODY = 1024 * 1024
 CLOUD_ENGINE = RedisEngine.from_env()
+PUBLIC = Path(__file__).resolve().parent / "public"
+DEMO_FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/night-watch.css": ("night-watch.css", "text/css; charset=utf-8"),
+    "/night-watch.js": ("night-watch.js", "text/javascript; charset=utf-8"),
+}
 
 
 def reject_constant(value):
@@ -45,10 +52,23 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
-        if urlsplit(self.path).path == "/health":
+        path = urlsplit(self.path).path
+        if path == "/health":
             self.write_json(200, {"status": "ok"})
-        else:
-            self.write_json(404, {"error": "NOT_FOUND"})
+            return
+        if path in DEMO_FILES:
+            filename, content_type = DEMO_FILES[path]
+            asset = PUBLIC / filename
+            if asset.is_file():
+                content = asset.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                self.wfile.write(content)
+                return
+        self.write_json(404, {"error": "NOT_FOUND"})
+
 
     def do_POST(self):
         if urlsplit(self.path).path != "/decide":

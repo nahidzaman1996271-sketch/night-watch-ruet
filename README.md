@@ -1,7 +1,7 @@
 
 # Night Watch
 
-Night Watch is a synthetic banking rules API for Byte City Mission 01. It receives one event at a time and returns a synchronous decision.
+Night Watch is a synthetic banking rules API for Byte City Mission 01. It receives one event at a time and returns a synchronous decision. Open the [live decision replay](https://night-watch-ruet-five.vercel.app/) to try a synthetic sequence in the browser.
 
 | Method | Path | Response |
 | --- | --- | --- |
